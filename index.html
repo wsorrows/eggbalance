@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Egg Carton Balance Calculator</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><ellipse cx='50' cy='55' rx='30' ry='38' fill='%23fef9ec' stroke='%23d4a96a' stroke-width='3'/><ellipse cx='44' cy='42' rx='8' ry='10' fill='%23fff' opacity='0.6'/></svg>">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #faf6f0;
+      --card: #ffffff;
+      --carton: #d4a96a;
+      --carton-dark: #b8884a;
+      --slot-bg: #c49a5c;
+      --slot-shadow: #a07840;
+      --egg: #fef9ec;
+      --egg-shadow: #e8d9b8;
+      --accent: #4a7c59;
+      --accent-light: #6aad7a;
+      --danger: #c0392b;
+      --warn: #e67e22;
+      --text: #3b2f1e;
+      --text-light: #7a6b55;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .subtitle {
+      color: var(--text-light);
+      font-size: 0.95rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+      padding: 2rem;
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 1.5rem;
+    }
+
+    .size-selector {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .size-btn {
+      flex: 1;
+      padding: 0.7rem 1rem;
+      border: 2px solid #ddd;
+      border-radius: var(--radius);
+      background: var(--card);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text);
+    }
+
+    .size-btn:hover { border-color: var(--carton); }
+
+    .size-btn.active {
+      border-color: var(--carton-dark);
+      background: var(--carton);
+      color: #fff;
+    }
+
+    .carton-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .carton {
+      display: inline-grid;
+      gap: 6px;
+      padding: 16px;
+      background: linear-gradient(145deg, var(--carton), var(--carton-dark));
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.15);
+      position: relative;
+    }
+
+    .carton.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .carton.cols-6 { grid-template-columns: repeat(6, 1fr); }
+
+    .slot {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, var(--slot-bg), var(--slot-shadow));
+      box-shadow: inset 0 3px 8px rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+
+    .slot:hover { transform: scale(1.06); }
+
+    .slot .egg {
+      width: 44px;
+      height: 52px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      background: radial-gradient(ellipse at 38% 30%, #fff, var(--egg) 50%, var(--egg-shadow));
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+    }
+
+    .slot.filled .egg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .com-dot {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--danger);
+      border: 2px solid #fff;
+      box-shadow: 0 0 8px rgba(192,57,43,0.5);
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      display: none;
+      transition: left 0.4s ease, top 0.4s ease;
+    }
+
+    .center-dot {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.5);
+      border: 2px solid rgba(255,255,255,0.8);
+      transform: translate(-50%, -50%);
+      z-index: 9;
+      display: none;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 0.75rem 1.25rem;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-light); }
+
+    .btn-secondary {
+      background: #eee;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover { background: #ddd; }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .result-card {
+      text-align: center;
+      display: none;
+    }
+
+    .result-card.visible { display: block; }
+
+    .result-icon {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .result-label {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .result-detail {
+      color: var(--text-light);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .balanced { color: var(--accent); }
+    .slightly { color: var(--warn); }
+    .unbalanced { color: var(--danger); }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: var(--text-light);
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 3px rgba(0,0,0,0.2);
+    }
+
+    .fill-all-link {
+      display: block;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-light);
+      margin-top: 0.5rem;
+      margin-bottom: 1.25rem;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .fill-all-link:hover { color: var(--text); }
+
+    .rating-section {
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid #eee;
+    }
+
+    .rating-header {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .rating-bar-track {
+      height: 10px;
+      background: #eee;
+      border-radius: 5px;
+      overflow: hidden;
+      margin-bottom: 0.5rem;
+    }
+
+    .rating-bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.5s ease, background 0.4s ease;
+    }
+
+    .rating-text {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--text-light);
+    }
+
+    .rating-score {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 1.25rem; }
+      .slot { width: 48px; height: 48px; }
+      .slot .egg { width: 32px; height: 38px; }
+      .carton.cols-6 .slot { width: 44px; height: 44px; }
+      .carton.cols-6 .slot .egg { width: 28px; height: 34px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Egg Carton Balance</h1>
+  <p class="subtitle">Place your eggs and check if the carton is balanced</p>
+
+  <div class="card">
+    <div class="size-selector">
+      <button class="size-btn active" data-size="6">6-Egg Carton</button>
+      <button class="size-btn" data-size="12">12-Egg Carton</button>
+    </div>
+
+    <div class="carton-wrapper">
+      <div class="carton cols-3" id="carton">
+        <div class="com-dot" id="comDot"></div>
+        <div class="center-dot" id="centerDot"></div>
+      </div>
+    </div>
+
+    <span class="fill-all-link" id="fillToggle">Fill all slots</span>
+
+    <div class="actions">
+      <button class="btn btn-secondary" id="clearBtn">Clear All</button>
+      <button class="btn btn-primary" id="calcBtn">Check Balance</button>
+    </div>
+  </div>
+
+  <div class="card result-card" id="resultCard">
+    <div class="result-icon" id="resultIcon"></div>
+    <div class="result-label" id="resultLabel"></div>
+    <div class="result-detail" id="resultDetail"></div>
+    <div class="legend" id="legend">
+      <div class="legend-item">
+        <div class="legend-swatch" style="background:rgba(192,57,43,0.9)"></div>
+        Center of mass
+      </div>
+      <div class="legend-item">
+        <div class="legend-swatch" style="background:rgba(255,255,255,0.5);border-color:rgba(255,255,255,0.8)"></div>
+        Carton center
+      </div>
+    </div>
+    <div class="rating-section" id="ratingSection" style="display:none">
+      <div class="rating-header">Arrangement Rating</div>
+      <div class="rating-bar-track">
+        <div class="rating-bar-fill" id="ratingBarFill"></div>
+      </div>
+      <div class="rating-text" id="ratingText"></div>
+    </div>
+  </div>
+
+  <script>
+    const LAYOUTS = {
+      6:  { rows: 2, cols: 3 },
+      12: { rows: 2, cols: 6 },
+    };
+
+    let currentSize = 6;
+    let eggs = new Set();
+
+    const cartonEl = document.getElementById('carton');
+    const comDot = document.getElementById('comDot');
+    const centerDot = document.getElementById('centerDot');
+    const resultCard = document.getElementById('resultCard');
+    const resultIcon = document.getElementById('resultIcon');
+    const resultLabel = document.getElementById('resultLabel');
+    const resultDetail = document.getElementById('resultDetail');
+    const fillToggle = document.getElementById('fillToggle');
+    const ratingSection = document.getElementById('ratingSection');
+    const ratingBarFill = document.getElementById('ratingBarFill');
+    const ratingText = document.getElementById('ratingText');
+
+    function buildCarton() {
+      const { rows, cols } = LAYOUTS[currentSize];
+
+      cartonEl.querySelectorAll('.slot').forEach(s => s.remove());
+      cartonEl.className = `carton cols-${cols}`;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const slot = document.createElement('div');
+          slot.className = 'slot';
+          slot.dataset.row = r;
+          slot.dataset.col = c;
+          const key = `${r},${c}`;
+
+          const egg = document.createElement('div');
+          egg.className = 'egg';
+          slot.appendChild(egg);
+
+          if (eggs.has(key)) slot.classList.add('filled');
+
+          slot.addEventListener('click', () => toggleEgg(slot, key));
+          cartonEl.appendChild(slot);
+        }
+      }
+
+      comDot.style.display = 'none';
+      centerDot.style.display = 'none';
+      resultCard.classList.remove('visible');
+      updateFillLabel();
+    }
+
+    function toggleEgg(slot, key) {
+      if (eggs.has(key)) {
+        eggs.delete(key);
+        slot.classList.remove('filled');
+      } else {
+        eggs.add(key);
+        slot.classList.add('filled');
+      }
+      comDot.style.display = 'none';
+      centerDot.style.display = 'none';
+      resultCard.classList.remove('visible');
+      updateFillLabel();
+    }
+
+    function updateFillLabel() {
+      const { rows, cols } = LAYOUTS[currentSize];
+      const total = rows * cols;
+      fillToggle.textContent = eggs.size === total ? 'Remove all eggs' : 'Fill all slots';
+    }
+
+    function combinations(arr, k) {
+      if (k === 0) return [[]];
+      if (arr.length < k) return [];
+      const [first, ...rest] = arr;
+      const with_ = combinations(rest, k - 1).map(c => [first, ...c]);
+      const without = combinations(rest, k);
+      return with_.concat(without);
+    }
+
+    function offsetForPositions(positions, cols, rows) {
+      const n = positions.length;
+      let sc = 0, sr = 0;
+      for (const [r, c] of positions) { sc += c; sr += r; }
+      const dx = sc / n - (cols - 1) / 2;
+      const dy = sr / n - (rows - 1) / 2;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function findBestAndWorst(n, rows, cols) {
+      const allSlots = [];
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          allSlots.push([r, c]);
+
+      const combos = combinations(allSlots, n);
+      let best = Infinity, worst = -Infinity;
+      for (const combo of combos) {
+        const d = offsetForPositions(combo, cols, rows);
+        if (d < best) best = d;
+        if (d > worst) worst = d;
+      }
+      return { best, worst };
+    }
+
+    function calculate() {
+      if (eggs.size === 0) return;
+
+      const { rows, cols } = LAYOUTS[currentSize];
+
+      let sumCol = 0, sumRow = 0;
+      eggs.forEach(key => {
+        const [r, c] = key.split(',').map(Number);
+        sumCol += c;
+        sumRow += r;
+      });
+
+      const comCol = sumCol / eggs.size;
+      const comRow = sumRow / eggs.size;
+
+      const geoCenterCol = (cols - 1) / 2;
+      const geoCenterRow = (rows - 1) / 2;
+
+      const dx = comCol - geoCenterCol;
+      const dy = comRow - geoCenterRow;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+
+      const halfDiag = Math.sqrt(geoCenterCol * geoCenterCol + geoCenterRow * geoCenterRow);
+      const offsetPct = halfDiag > 0 ? (distance / halfDiag) * 100 : 0;
+
+      positionDot(comDot, comCol, comRow, cols, rows);
+      positionDot(centerDot, geoCenterCol, geoCenterRow, cols, rows);
+      comDot.style.display = 'block';
+      centerDot.style.display = 'block';
+
+      let icon, label, detail, cls;
+      if (offsetPct < 5) {
+        icon = '\u2696\uFE0F'; label = 'Perfectly Balanced';
+        detail = 'The center of mass is right at the carton\'s center.';
+        cls = 'balanced';
+      } else if (offsetPct < 15) {
+        icon = '\u2705'; label = 'Well Balanced';
+        detail = `The center of mass is only ${offsetPct.toFixed(1)}% off-center. Very stable.`;
+        cls = 'balanced';
+      } else if (offsetPct < 35) {
+        icon = '\u26A0\uFE0F'; label = 'Slightly Off-Balance';
+        detail = `The center of mass is ${offsetPct.toFixed(1)}% off-center. You might notice a tilt.`;
+        cls = 'slightly';
+      } else if (offsetPct < 60) {
+        icon = '\u{1F615}'; label = 'Unbalanced';
+        detail = `The center of mass is ${offsetPct.toFixed(1)}% off-center. Handle with care!`;
+        cls = 'unbalanced';
+      } else {
+        icon = '\u{1F92F}'; label = 'Very Unbalanced!';
+        detail = `The center of mass is ${offsetPct.toFixed(1)}% off-center. This carton will definitely tip!`;
+        cls = 'unbalanced';
+      }
+
+      resultIcon.textContent = icon;
+      resultLabel.textContent = label;
+      resultLabel.className = `result-label ${cls}`;
+      resultDetail.textContent = detail;
+      resultCard.classList.add('visible');
+
+      const { best, worst } = findBestAndWorst(eggs.size, rows, cols);
+      let rating;
+      if (worst <= best + 1e-9) {
+        rating = 100;
+      } else {
+        rating = ((worst - distance) / (worst - best)) * 100;
+      }
+      rating = Math.round(Math.max(0, Math.min(100, rating)));
+
+      let barColor, ratingVerdict;
+      if (rating >= 90) {
+        barColor = 'var(--accent)';
+        ratingVerdict = 'Optimal placement!';
+      } else if (rating >= 70) {
+        barColor = 'var(--accent-light)';
+        ratingVerdict = 'Good arrangement \u2014 close to optimal.';
+      } else if (rating >= 40) {
+        barColor = 'var(--warn)';
+        ratingVerdict = 'Decent, but the eggs could be spread more evenly.';
+      } else {
+        barColor = 'var(--danger)';
+        ratingVerdict = 'Poor arrangement \u2014 try spreading the eggs out.';
+      }
+
+      const bestPct = halfDiag > 0 ? (best / halfDiag) * 100 : 0;
+      const canBePerfect = best < 1e-9;
+
+      let ratingMsg = `<span class="rating-score" style="color:${barColor}">${rating}%</span> \u2014 ${ratingVerdict}`;
+      if (canBePerfect) {
+        ratingMsg += `<br>With ${eggs.size} egg${eggs.size > 1 ? 's' : ''}, perfect center balance is achievable.`;
+      } else {
+        ratingMsg += `<br>With ${eggs.size} egg${eggs.size > 1 ? 's' : ''}, the best possible offset is ${bestPct.toFixed(1)}%.`;
+      }
+
+      ratingBarFill.style.width = rating + '%';
+      ratingBarFill.style.background = barColor;
+      ratingText.innerHTML = ratingMsg;
+      ratingSection.style.display = 'block';
+    }
+
+    function positionDot(dot, col, row, cols, rows) {
+      const slots = cartonEl.querySelectorAll('.slot');
+      if (slots.length === 0) return;
+
+      const cartonRect = cartonEl.getBoundingClientRect();
+      const firstRect = slots[0].getBoundingClientRect();
+      const lastRect = slots[slots.length - 1].getBoundingClientRect();
+
+      const firstCX = firstRect.left + firstRect.width / 2 - cartonRect.left;
+      const firstCY = firstRect.top + firstRect.height / 2 - cartonRect.top;
+      const lastCX = lastRect.left + lastRect.width / 2 - cartonRect.left;
+      const lastCY = lastRect.top + lastRect.height / 2 - cartonRect.top;
+
+      const maxCol = cols - 1 || 1;
+      const maxRow = rows - 1 || 1;
+
+      const px = firstCX + (lastCX - firstCX) * (col / maxCol);
+      const py = firstCY + (lastCY - firstCY) * (row / maxRow);
+
+      dot.style.left = px + 'px';
+      dot.style.top = py + 'px';
+    }
+
+    document.querySelectorAll('.size-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSize = parseInt(btn.dataset.size);
+        eggs.clear();
+        buildCarton();
+      });
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      eggs.clear();
+      buildCarton();
+    });
+
+    document.getElementById('calcBtn').addEventListener('click', calculate);
+
+    fillToggle.addEventListener('click', () => {
+      const { rows, cols } = LAYOUTS[currentSize];
+      const total = rows * cols;
+      if (eggs.size === total) {
+        eggs.clear();
+      } else {
+        for (let r = 0; r < rows; r++)
+          for (let c = 0; c < cols; c++)
+            eggs.add(`${r},${c}`);
+      }
+      buildCarton();
+    });
+
+    buildCarton();
+  </script>
+</body>
+</html>
